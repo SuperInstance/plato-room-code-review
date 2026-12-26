@@ -141,6 +141,11 @@ def check_ci_bypass(diff: str) -> CheckResult:
                 current_file = parts[-1].lstrip("b/")
         if line.startswith("+") and not line.startswith("+++"):
             content = line[1:]
+            # A comment that names a pattern is documentation, not behaviour.
+            # The detector's own description of what it looks for would
+            # otherwise be flagged by the detector.
+            if content.lstrip().startswith("#"):
+                continue
             if current_file and (".github/workflows/" in current_file or current_file.endswith((".yml", ".yaml"))):
                 if "|| true" in content or "||exit 0" in content.replace(" ", ""):
                     findings.append(f"{current_file}: `{content.strip()}`")

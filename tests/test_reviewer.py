@@ -113,6 +113,40 @@ class TestCIBypass:
         result = check_ci_bypass(CLEAN_DIFF)
         assert result.passed
 
+    def test_a_comment_naming_a_pattern_is_not_a_bypass(self):
+        """A comment that documents the patterns is not the patterns.
+
+        The detector's own workflow file names them, and the detector was
+        flagging its own description.
+        """
+        diff = (
+            "diff --git a/.github/workflows/code-review.yml b/.github/workflows/code-review.yml\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/.github/workflows/code-review.yml\n"
+            "@@ -0,0 +1,3 @@\n"
+            "+# ci_bypass catches: || true, continue-on-error: true, set +e\n"
+            "+# set +e disables error checking\n"
+            "+name: review\n"
+        )
+        result = check_ci_bypass(diff)
+        assert result.passed
+
+    def test_a_real_bypass_next_to_a_comment_is_still_caught(self):
+        diff = (
+            "diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/.github/workflows/ci.yml\n"
+            "@@ -0,0 +1,4 @@\n"
+            "+# the next step is allowed to fail\n"
+            "+        run: make build || true\n"
+            "+        continue-on-error: true\n"
+            "+        set +e\n"
+        )
+        result = check_ci_bypass(diff)
+        assert not result.passed
+
 
 class TestHardcodedSecrets:
     def test_detects_api_key(self):
