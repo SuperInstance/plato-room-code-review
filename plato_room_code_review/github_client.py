@@ -82,7 +82,13 @@ class GitHubClient:
                 )
                 if resp.status == 204:
                     return {}
-                return json.loads(resp.read())
+                raw = resp.read()
+                try:
+                    return json.loads(raw)
+                except json.JSONDecodeError:
+                    # Not every endpoint answers with JSON. The diff endpoint
+                    # answers with the diff itself, as plain text.
+                    return raw.decode("utf-8", "replace")
         except HTTPError as exc:
             logger.error("GitHub API %s %s → %d: %s", method, path, exc.code, exc.read()[:200])
             raise
